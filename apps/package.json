@@ -1,0 +1,30 @@
+{
+  "name": "facile-applications",
+  "version": "0.0.1",
+  "type": "module",
+  "description": "Applications used to integrate with a Facile instance.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "fastify": "^4.15.0",
+    "@fastify/formbody": "^7.4.0",
+    "@fastify/static": "^6.10.1",
+    "@fastify/cookie": "^8.3.0",
+    "dotenv": "16.1.3"
+  },
+  "engines": {
+    "node": "20.x"
+  },
+  "repository": {
+    "url": "https://glitch.com/edit/#!/creds-notflux"
+  },
+  "license": "MIT",
+  "keywords": [
+    "node",
+    "fastify",
+    "pingidentity",
+    "facile"
+  ]
+}

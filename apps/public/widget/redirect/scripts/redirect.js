@@ -1,0 +1,1 @@
+const runtime = await fetch("/getRuntimeDetails").then(res => res.json())
