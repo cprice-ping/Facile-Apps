@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<head>
+    <title>AuthN API Widget</title> 
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport", content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+    <!-- <link rel="manifest" href="manifest.json" /> -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/css/bootstrap.min.css" rel="stylesheet" crossorigin="anonymous" />
+    <link rel="shortcut icon" href="https://www.pingidentity.com/etc.clientlibs/settings/wcm/designs/pic6/assets/resources/images/favicon-new.png" />
+</head>
+
+<body>
+    <div class="container-fluid"></div>
+        <div class="row p-3" id="tokenDisplay"">
+            <div class="col d-flex mx-auto">
+                <div class="card shadow">
+                    <h5 class="card-header">Access Token (Payload)</h5> 
+                    <div class="card-body" id="accessToken"></div>
+                </div>
+            </div>
+            <div class="col d-flex mx-auto">
+                <div class="card shadow">
+                    <h5 class="card-header">ID Token (Payload)</h5> 
+                    <div class="card-body" id="idToken"></div>
+                </div>
+                <br>
+            </div>
+        </div>
+        <div class="row p-3">
+            <div class="col">
+                <div class="card shadow w-75 mx-auto">
+                    <h5 class="card-header">UserInfo Details</h5> 
+                    <div class="card-body" id="userInfoDetails"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>       
+
+<script type="text/javascript" src="https://cdn.jsdelivr.net/npm/jwt-decode@3.1.2/build/jwt-decode.js"></script>
+<script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@ping-identity/pf-authn-js-widget@1.10.0/dist/pf.authn-widget.min.js"></script>
+<script type="text/javascript" src="/widget/scripts/signals-sdk-5.2.7.js"></script>
+<script type="text/javascript" src="/widget/scripts/pingone-protect-device-profiling.js"></script>
+<!-- <script type="text/javascript" src="/widget/scripts/pingone-risk-management-embedded.js"></script> -->
+<!-- <script type="text/javascript" src="./redirectless/scripts/redirectless.js"></script> -->
+<script>
+    const accessToken = localStorage.getItem('accessToken')
+    const idToken = localStorage.getItem('idToken')
+    const releaseName = localStorage.getItem('releaseName')
+
+    document.getElementById('accessToken').innerHTML = "<pre>" + JSON.stringify(jwt_decode(accessToken), null, 2) + "</pre>"
+    document.getElementById('idToken').innerHTML = "<pre>" + JSON.stringify(jwt_decode(idToken), null, 2) + "</pre>"
+
+    callUserInfo()
+
+    async function callUserInfo() {
+        const oidcConfig = await fetch('https://'+releaseName+'.ping-devops.com/.well-known/openid-configuration').then(res => {return res.json()})
+        console.log("OIDC Config", oidcConfig)
+        const userInfo = await fetch(oidcConfig.userinfo_endpoint, {
+            headers: {
+                authorization: "Bearer "+accessToken
+            }
+        }).then(res => {return res.json()})
+        // console.log("UserInfo: ", userInfo)
+
+        document.getElementById('userInfoDetails').innerHTML = "<pre>" + JSON.stringify(userInfo, null, 2) + "</pre>"
+    }
+
+    function showUserCard(idToken){
+        console.log(idToken)
+        
+        let _headerHtml="Welcome " + idToken.given_name
+        //_headerHtml += '<span><a id=#myAcctBtn class="btn btn-outline-success btn-sm float-end"  href="https://apps.pingone.com/62f52603-fe86-46b5-8d87-a3450c83be84/myaccount/?login_hint='+idToken.preferred_username+'" target="_blank"/>'+idToken.preferred_username+'</a></span>'
+        _headerHtml += '<span><a id=#myAcctBtn class="btn btn-outline-success btn-sm float-end" href="https://'+_releaseName+'.ping-devops.com/idp/startSLO.ping" />Logoff' 
+        
+        document.getElementById("userInfoHeader").innerHTML=_headerHtml
+        
+        let _userHtml = "This is a demonstration of the PingFederate Authentication Widget with an OIDC Redirectless integration"
+        
+        document.getElementById("userInfoDetails").innerHTML=_userHtml
+        document.getElementById("idTokenBody").innerText=JSON.stringify(idToken, null, 2)
+    }
+</script>
+</html>
