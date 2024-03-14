@@ -1,12 +1,15 @@
 # FROM --platform=$BUILDPLATFORM node:lts-slim as build
 FROM node:lts-slim
 
-LABEL version="0.0.1"
+LABEL version="0.0.5"
 LABEL description="Applications used to integrate with Facile"
 LABEL maintainer="Chris Price <cprice@pingidentity.com>"
 
 # update packages, to reduce risk of vulnerabilities
-RUN apt-get update && apt-get upgrade -y && apt-get autoclean -y && apt-get autoremove -y
+RUN apt-get update && apt-get upgrade -y && apt-get autoclean -y && apt-get autoremove -y && apt-get install -y chromium 
+
+# Tell Puppeteer to skip installing Chrome. We'll be using the installed package.
+ENV PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium
 
 # set a non privileged user to use when running this image
 RUN groupadd -r nodejs && useradd -g nodejs -s /bin/bash -d /home/nodejs -m nodejs

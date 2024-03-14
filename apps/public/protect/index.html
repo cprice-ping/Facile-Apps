@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+
+<head>
+    <title> P1 Protect Demo</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" , content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-4bw+/aepP/YC94hEpVNVgiZdgIC5+VKNBQNGCHeKRQN+PtmoHDEXuppvnDJzQIu9" crossorigin="anonymous">
+</head>
+
+<body>
+    <div class="container-fluid">
+        <div class="row p-3">
+            <div class="alert alert-success" role="alert" id="message"></div>
+            <div class="col">
+                <div class="card">
+                    <div class="card-body" id="simpleLogin">
+                        <h3 class="card-title">Basic Attack (<code>Single_Factor</code>)</h3>
+                        <div class="card-subtitle mb-2 text-body-secondary">
+                            Simple Bot test that injects a User without attempting to deceive
+                        </div>
+                        <p class="card-text">
+                            Click the Attempt Login button to execute a headless browser performing a basic IdP Init SAML login to PingFed.
+                        </p>
+                        <p class="card-text">
+                            With the PingOne Protect Provider enabled, <strong>if</strong> a Bot is detected, you should be prevented from authenticating.
+                        </p>
+                        <p>
+                            The Policy involved by this request does <strong>not</strong> include the P1 Protect IK in the policy. With the Provider disabled, a Bot
+                            with a correct credential would be allowed to authenticate.
+                        </p>
+                        <hr>
+                        <div class="form-floating mb-3">
+                            <input type="text" class="form-control" id="basicUsername" placeholder="user.[0-4]" value="user.0">
+                            <label for="floatingInput">Username</label>
+                          </div>
+                          <div class="form-floating mb-3">
+                            <input type="password" class="form-control" id="basicPassword" placeholder="Password" value="2FederateM0re">
+                            <label for="floatingPassword">Password</label>
+                          </div>
+                        <button class="btn btn-primary w-100" id="btnSimpleLogin" onclick="loginAttack()">Attempt Login</button>
+                        <hr>
+                    </div>
+                </div>
+            </div>
+            <div class="col">
+                <div class="card">
+                    <div class="card-body" id="simpleReg">
+                        <h3 class="card-title">Registration Attack</h3>
+                        <div class="card-subtitle mb-2 text-body-secondary">
+                            Simple Bot test that attempts to register a random user
+                        </div>
+                        <div class="card-text">
+                            <p>
+                                This attack calls <a href="https://randomuser.me">randomuser.me</a> to get data back that is used to inject into the Facile
+                                Registration form.
+                            </p>
+                            <p>
+                                If this is successful, it would mean that the bad actor now has a new User with a known <strong>good</strong> credential.
+                            </p>
+                        </div>
+                        <button class="btn btn-primary my-3 w-100" id="btnSimpleReg" onclick="registerAttack()">Attempt Registration</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+</body>
+
+<script>
+    function loginAttack(){
+        document.getElementById("btnSimpleLogin").innerHTML = '<div class="spinner-border" role="status"><span class="visually-hidden">Launching...</span></div>'
+
+        // Grab User details to attempt
+        const body = {
+            username: document.getElementById("basicUsername").value,
+            password: document.getElementById("basicPassword").value
+        }
+
+        fetch('/protect/attack/login', {
+            method: "post",
+            headers: {
+                "content-type": "application/json"
+            },
+            body: JSON.stringify(body)
+        })
+        .then(res =>  res.json())
+        .then(data => {
+
+            document.getElementById("btnSimpleLogin").innerText = "Attempt Login"
+            document.getElementById("btnSimpleLogin").disabled = true
+
+            const imageData = `data:image/png;base64,${data.screenshot}`;
+
+            const card = document.getElementById("simpleLogin");
+
+            const image = document.createElement("img");
+            image.src = imageData;
+            image.alt = "Authentication attempt screenshot";
+            image.id = "authn-screen"
+            image.className = "card-img-bottom"
+
+            card.appendChild(image);
+
+            document.getElementById("message").innerText = data.action + " - " + data.message
+        })
+    }
+
+    function registerAttack(){
+        document.getElementById("btnSimpleReg").innerHTML = '<div class="spinner-border" role="status"><span class="visually-hidden">Launching...</span></div>'
+
+        fetch('/protect/attack/register', {
+            method: "post"
+        })
+        .then(res => res.json())
+        .then(data => {
+            document.getElementById("btnSimpleReg").innerText = "Attempt Registration"
+            document.getElementById("btnSimpleReg").disabled = true
+
+            const imageData = `data:image/png;base64,${data.screenshot}`;
+
+            const card = document.getElementById("simpleReg");
+
+            const image = document.createElement("img");
+            image.src = imageData;
+            image.alt = "Registration attempt screenshot";
+            image.id = "reg-screen"
+            image.className = "card-img-bottom"
+
+            card.appendChild(image);
+
+            document.getElementById("message").innerText = data.action + " - " + data.message
+        })
+    }
+</script>
