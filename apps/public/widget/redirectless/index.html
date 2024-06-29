@@ -33,7 +33,7 @@
 </body>       
 
 <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/jwt-decode@3.1.2/build/jwt-decode.js"></script>
-<script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@ping-identity/pf-authn-js-widget@1.10.0/dist/pf.authn-widget.min.js"></script>
+<script type="text/javascript" src="https://downloads.pingidentity.com/pf-authn-widget/latest/v2/pf.authn-widget.js"></script>
 <script type="text/javascript" src="/widget/scripts/signals-sdk-5.2.7.js"></script>
 <script type="text/javascript" src="/widget/scripts/pingone-protect-device-profiling.js"></script>
 <!-- <script type="text/javascript" src="/widget/scripts/pingone-risk-management-embedded.js"></script> -->
@@ -61,7 +61,7 @@
                 localStorage.setItem('accessToken', response.access_token)
                 localStorage.setItem('idToken', response.id_token)
 
-                window.location.href = "./authenticated.html"
+                window.location.href = "./redirectless/authenticated.html"
             }
         };
         authnWidget.initRedirectless(config);

@@ -1,7 +1,7 @@
 # FROM --platform=$BUILDPLATFORM node:lts-slim as build
 FROM node:lts-slim
 
-LABEL version="0.0.5"
+LABEL version="0.0.6"
 LABEL description="Applications used to integrate with Facile"
 LABEL maintainer="Chris Price <cprice@pingidentity.com>"
 
