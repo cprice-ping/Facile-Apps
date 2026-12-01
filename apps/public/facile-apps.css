@@ -1,0 +1,537 @@
+/* ============================================================
+   Facile Apps — Andon Board design system (propagated)
+   Shared with the Facile Deployer ("The Andon Board" world):
+   warm paper ground, ink, Ping crimson as the single committed
+   color, amber as the one warning accent, vermilion reserved
+   for faults and errors. Archivo for display and UI; IBM Plex
+   Mono for anything the machine reports.
+   ============================================================ */
+
+@import url('https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+
+:root {
+  /* ground and ink */
+  --paper: #f4f2ec;
+  --card: #ffffff;
+  --steel: #eceae2;
+  --ink: #191d1f;
+  --ink-2: #4c5457;
+  --ink-3: #666f72;
+  --line: #d9d6cc;
+  --line-soft: #e6e3d9;
+
+  /* andon signals */
+  --green: #e8114b;        /* Ping crimson — brand, ready, go */
+  --green-deep: #b00d3a;   /* deep crimson — offsets, success state */
+  --green-wash: rgba(232, 17, 75, 0.12);
+  --amber: #d9930d;
+  --red: #c23b2e;          /* vermilion — faults and errors ONLY, never brand */
+  --blue: #1f5fa8;
+
+  /* lamps */
+  --lamp-off: #c8c5bb;
+
+  /* factory chrome */
+  --bar: #191d1f;
+  --bar-ink: #f4f2ec;
+
+  /* elevation: flat, offset, stacked paper — never a glow */
+  --shadow-card: 0 2px 0 rgba(25, 29, 31, 0.06), 0 14px 30px rgba(25, 29, 31, 0.07);
+  --shadow-button: 0 3px 0 var(--green-deep), 0 12px 22px rgba(232, 17, 75, 0.26);
+  --radius: 6px;
+  --radius-sm: 4px;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  font-family: 'Archivo', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--ink);
+  background: var(--paper);
+  min-height: 100vh;
+}
+
+/* Browser chrome the page did not draw still carries the design */
+::selection { background: var(--green); color: #fff; }
+:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; border-radius: 2px; }
+
+h1, h2, h3 { margin: 0; font-weight: 800; letter-spacing: -0.015em; }
+
+.mono { font-family: 'IBM Plex Mono', ui-monospace, 'Courier New', monospace; }
+
+a { color: var(--green-deep); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+code {
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-size: 0.86em;
+  background: var(--steel);
+  padding: 2px 6px;
+  border-radius: 3px;
+}
+
+/* ------------------------------------------------------------
+   Factory header bar
+   ------------------------------------------------------------ */
+
+.factory-bar {
+  height: 66px;
+  background: var(--bar);
+  color: var(--bar-ink);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 36px;
+}
+.factory-bar .brandmark { display: flex; align-items: center; gap: 12px; }
+.factory-bar .badge-f {
+  width: 30px; height: 30px;
+  background: var(--green);
+  border-radius: 4px;
+  display: grid; place-items: center;
+  font-family: 'IBM Plex Mono', monospace;
+  font-weight: 600; font-size: 13px; color: #fff;
+}
+.factory-bar .wordmark {
+  font-weight: 800; font-size: 19px; letter-spacing: 0.06em;
+  color: var(--bar-ink); text-decoration: none;
+}
+.factory-bar .wordmark:hover { text-decoration: none; }
+.factory-bar .bar-release {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px; letter-spacing: 0.06em;
+  color: var(--bar-ink);
+  border: 1px solid #3a4145;
+  padding: 7px 14px; border-radius: 3px;
+  max-width: 40vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.factory-bar .bar-release b { color: #f58ba6; font-weight: 600; }
+
+/* ------------------------------------------------------------
+   Page layout
+   ------------------------------------------------------------ */
+
+.wrap { max-width: 1180px; margin: 0 auto; padding: 44px 40px 72px; }
+.wrap.narrow { max-width: 960px; }
+
+.boardhead {
+  display: flex; align-items: flex-end; justify-content: space-between;
+  gap: 24px; margin-bottom: 26px;
+}
+.boardhead h1 { font-size: 46px; line-height: 1.04; max-width: 640px; text-wrap: balance; }
+.boardhead h1 em { font-style: normal; color: var(--green); }
+.boardhead .sub { color: var(--ink-2); font-size: 15px; margin: 8px 0 0; max-width: 640px; }
+
+.shift {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px; line-height: 1.8; letter-spacing: 0.06em;
+  color: var(--ink-2);
+  text-align: right; white-space: nowrap;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+}
+.shift b { color: var(--ink); font-weight: 600; }
+
+/* ------------------------------------------------------------
+   The board card (lane) and panels
+   ------------------------------------------------------------ */
+
+.lane {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--green);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-card);
+  display: grid;
+  grid-template-columns: 440px 1fr;
+}
+.lane.split-half { grid-template-columns: 1fr 1fr; }
+
+.line-panel, .work-panel { padding: 28px; min-width: 0; }
+.line-panel { border-right: 1px solid var(--line); display: flex; flex-direction: column; }
+.lane.split-half .line-panel { border-right: 1px solid var(--line); }
+.work-panel { display: flex; flex-direction: column; }
+
+.panel-label {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11.5px; font-weight: 600;
+  letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--ink-3);
+  display: flex; justify-content: space-between; align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.panel-label .ok { color: var(--green); }
+.panel-label .stepchip {
+  font-size: 11px;
+  background: var(--steel); color: var(--ink);
+  padding: 3px 9px; border-radius: 3px; letter-spacing: 0.1em;
+}
+
+.line-report {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px; line-height: 1.8;
+  color: var(--ink-3);
+  letter-spacing: 0.06em;
+}
+.line-report b { color: var(--ink-2); font-weight: 600; }
+
+/* ------------------------------------------------------------
+   Station rows and lamps
+   ------------------------------------------------------------ */
+
+.stationrow {
+  display: flex; align-items: center; gap: 12px;
+  padding: 11px 0;
+  border-bottom: 1px dashed var(--line);
+}
+.stationrow:last-child { border-bottom: none; }
+
+.andonlamp {
+  width: 14px; height: 14px; border-radius: 50%; flex: none;
+  background: var(--green);
+  box-shadow: inset 0 -3px 3px rgba(0, 0, 0, 0.25), 0 0 0 3px var(--green-wash);
+}
+.andonlamp.pending {
+  background: var(--lamp-off);
+  box-shadow: inset 0 -3px 3px rgba(0, 0, 0, 0.12);
+}
+.andonlamp.warn {
+  background: var(--amber);
+  box-shadow: inset 0 -3px 3px rgba(0, 0, 0, 0.22), 0 0 0 3px rgba(217, 147, 13, 0.16);
+}
+.andonlamp.fault {
+  background: var(--red);
+  box-shadow: inset 0 -3px 3px rgba(0, 0, 0, 0.22), 0 0 0 3px rgba(194, 59, 46, 0.16);
+}
+
+.stationrow .sname { font-weight: 600; font-size: 14.5px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stationrow .sstate {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11.5px; color: var(--ink-3); white-space: nowrap;
+}
+.stationrow.ready .sstate { color: var(--green-deep); font-weight: 600; }
+
+/* clickable pod rows */
+button.stationrow, a.stationrow {
+  width: 100%; background: none; border-left: none; border-right: none;
+  border-top: none; border-bottom: 1px dashed var(--line);
+  font: inherit; color: inherit; text-align: left; cursor: pointer;
+  padding: 11px 8px; border-radius: var(--radius-sm);
+  transition: background-color 140ms ease-out;
+}
+button.stationrow:last-child { border-bottom-color: transparent; }
+button.stationrow:hover { background: #fbfaf7; }
+button.stationrow.active { background: #fbfaf7; }
+button.stationrow.active .sname { color: var(--green-deep); }
+.stationrow .smeta {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px; color: var(--ink-3); letter-spacing: 0.04em;
+  flex-basis: 100%; margin: -4px 0 0 26px;
+}
+
+/* ------------------------------------------------------------
+   Launch rows (hub) — the line's stations as links
+   ------------------------------------------------------------ */
+
+.launch {
+  display: flex; align-items: center; gap: 14px;
+  padding: 16px 10px;
+  border-bottom: 1px dashed var(--line);
+  color: var(--ink); text-decoration: none;
+  border-radius: var(--radius-sm);
+  transition: background-color 140ms ease-out;
+}
+.launch:hover { background: #fbfaf7; text-decoration: none; }
+.launch:last-child { border-bottom: none; }
+.launch svg { width: 18px; height: 18px; stroke: var(--ink-3); stroke-width: 2.2; fill: none; flex: none; }
+.launch .lname { font-weight: 600; font-size: 15px; }
+.launch .ldesc { font-size: 13px; color: var(--ink-2); margin-top: 1px; }
+.launch .larrow { margin-left: auto; stroke: var(--ink-3); transition: transform 140ms ease-out, stroke 140ms ease-out; }
+.launch:hover .larrow { transform: translateX(3px); stroke: var(--green-deep); }
+
+/* ------------------------------------------------------------
+   Fields, selects, toggles
+   ------------------------------------------------------------ */
+
+.field { margin-bottom: 14px; }
+.field label {
+  display: flex; align-items: center; gap: 6px;
+  font-weight: 600; font-size: 13px; color: var(--ink-2);
+  margin-bottom: 6px; min-height: 20px;
+}
+.field input, .field select {
+  width: 100%; height: 44px;
+  border: 1.5px solid var(--line); border-radius: var(--radius-sm);
+  padding: 0 14px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 14px; color: var(--ink);
+  background: #fbfaf7;
+  outline: none;
+  transition: border-color 140ms ease-out, box-shadow 140ms ease-out;
+}
+.field input::placeholder { color: var(--ink-3); opacity: 1; }
+.field input:hover, .field select:hover { border-color: #c4c1b5; }
+.field input:focus, .field select:focus {
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px var(--green-wash);
+}
+.field input[type="password"] { letter-spacing: 0.08em; }
+
+/* compact toolbar variants (log viewer) */
+.field.inline { margin-bottom: 0; }
+.field.inline input, .field.inline select { height: 38px; font-size: 13px; padding: 0 11px; }
+select.field-select {
+  appearance: none; -webkit-appearance: none;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path d='M1 1.5 6 6.5 11 1.5' stroke='%234c5457' stroke-width='2' fill='none' stroke-linecap='round'/></svg>");
+  background-repeat: no-repeat;
+  background-position: right 11px center;
+  padding-right: 32px;
+  cursor: pointer;
+}
+
+/* toggles — native checkbox, machine crimson */
+.toggle {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px; font-weight: 600; letter-spacing: 0.04em;
+  color: var(--ink-2); cursor: pointer; user-select: none;
+  white-space: nowrap;
+}
+.toggle input { accent-color: var(--green); width: 15px; height: 15px; margin: 0; cursor: pointer; }
+
+/* ------------------------------------------------------------
+   Buttons
+   ------------------------------------------------------------ */
+
+.tool-btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  border: 1.5px solid var(--line); border-radius: var(--radius-sm);
+  background: #fbfaf7; color: var(--ink);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px; font-weight: 600; letter-spacing: 0.06em;
+  padding: 8px 13px; cursor: pointer;
+  transition: border-color 140ms ease-out, background-color 140ms ease-out;
+}
+.tool-btn:hover { border-color: #c4c1b5; background: #fff; }
+.tool-btn:disabled { opacity: 0.45; cursor: default; }
+.tool-btn:disabled:hover { border-color: var(--line); background: #fbfaf7; }
+.tool-btn svg { width: 14px; height: 14px; stroke: var(--ink-2); stroke-width: 2.2; fill: none; }
+
+/* the go-station: the loudest element on the surface */
+.btn, .gostation {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  width: 100%; min-height: 56px;
+  padding: 12px 24px;
+  background: var(--green); color: #fff;
+  border: none; border-radius: 5px;
+  cursor: pointer; text-decoration: none;
+  font-family: 'Archivo', sans-serif;
+  font-weight: 800; font-size: 17px; letter-spacing: 0.01em;
+  box-shadow: var(--shadow-button);
+  transition: transform 140ms ease-out, box-shadow 140ms ease-out, background-color 140ms ease-out;
+}
+.btn:hover, .gostation:hover { background: #f21b58; color: #fff; text-decoration: none; }
+.btn:active, .gostation:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--green-deep), 0 6px 12px rgba(232, 17, 75, 0.22); }
+.btn:disabled, .gostation:disabled { cursor: default; opacity: 0.82; }
+.btn:disabled:hover { background: var(--green); }
+
+/* ------------------------------------------------------------
+   Cards (token/demo pages)
+   ------------------------------------------------------------ */
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 18px 20px;
+  margin: 14px 0;
+}
+.card .label {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11.5px; font-weight: 600;
+  letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--ink-3);
+  margin-bottom: 10px;
+  display: flex; align-items: center; gap: 8px;
+}
+.card pre {
+  margin: 0;
+  white-space: pre-wrap; word-break: break-all;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px; line-height: 1.7;
+  color: var(--ink);
+}
+.card.result { border-top: 3px solid var(--green); }
+.card.error { border: 1.5px solid var(--red); background: rgba(194, 59, 46, 0.05); }
+.card.error .label, .card.error pre { color: #8f2b21; }
+
+.badge {
+  display: inline-block;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+  background: var(--steel); color: var(--ink-2);
+  padding: 2px 8px; border-radius: 3px;
+  margin-left: 6px; vertical-align: middle;
+}
+.badge.k8s { background: var(--steel); color: var(--ink); }
+.badge.cc { background: rgba(232, 17, 75, 0.08); color: var(--green-deep); }
+
+/* error strip (inline, never a modal) */
+.error-strip {
+  border: 1.5px solid var(--red);
+  background: rgba(194, 59, 46, 0.06);
+  color: #8f2b21;
+  border-radius: var(--radius-sm);
+  padding: 11px 14px;
+  font-size: 13.5px; font-weight: 500;
+}
+
+/* ------------------------------------------------------------
+   Log pane — the machine's stamped line report
+   ------------------------------------------------------------ */
+
+.log-pane {
+  background: #fbfaf7;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11.5px;
+  line-height: 1.8;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+  height: calc(100vh - 320px);
+  min-height: 320px;
+  overflow-y: auto;
+  padding: 14px 18px;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+.log-line:hover { background: rgba(25, 29, 31, 0.035); }
+.log-line .ts { color: var(--ink-3); }
+
+/* the log pane's scrollbar is part of the machine, not the browser */
+.log-pane::-webkit-scrollbar { width: 10px; }
+.log-pane::-webkit-scrollbar-track { background: transparent; }
+.log-pane::-webkit-scrollbar-thumb { background: var(--line); border-radius: 5px; border: 2px solid #fbfaf7; }
+.log-pane::-webkit-scrollbar-thumb:hover { background: #c4c1b5; }
+
+/* status line under the toolbar */
+.stream-status {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11.5px; letter-spacing: 0.04em;
+  color: var(--ink-3);
+  margin-left: auto;
+  white-space: nowrap;
+}
+.stream-status.is-ok { color: var(--green-deep); font-weight: 600; }
+.stream-status.is-fault { color: #8f2b21; font-weight: 600; }
+
+/* ------------------------------------------------------------
+   Tables (token exchange params)
+   ------------------------------------------------------------ */
+
+.params-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.params-table td { padding: 6px 10px; border-bottom: 1px dashed var(--line); vertical-align: top; }
+.params-table td:first-child {
+  font-family: 'IBM Plex Mono', monospace;
+  font-weight: 600; font-size: 11.5px; letter-spacing: 0.04em;
+  color: var(--ink-2); white-space: nowrap; width: 1%;
+}
+.params-table tr:last-child td { border-bottom: none; }
+.params-table code { background: var(--steel); }
+
+.act-highlight { background: rgba(232, 17, 75, 0.1); border-radius: 3px; padding: 1px 5px; }
+
+/* ------------------------------------------------------------
+   Details / summary
+   ------------------------------------------------------------ */
+
+details { margin: 18px 0; }
+details summary {
+  cursor: pointer; user-select: none; list-style: none;
+  display: flex; align-items: center; gap: 8px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--ink-2);
+  padding: 6px 0;
+}
+details summary::-webkit-details-marker { display: none; }
+details summary::before {
+  content: '';
+  width: 8px; height: 8px;
+  border-right: 2px solid var(--ink-3);
+  border-bottom: 2px solid var(--ink-3);
+  transform: rotate(-45deg);
+  transition: transform 140ms ease-out;
+  flex: none;
+}
+details[open] summary::before { transform: rotate(45deg); }
+details[open] summary { margin-bottom: 10px; }
+
+/* ------------------------------------------------------------
+   Flow diagram chip row (CIMD)
+   ------------------------------------------------------------ */
+
+.flow {
+  display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+  margin: 20px 0; padding: 14px 16px;
+  background: #fbfaf7;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-sm);
+  font-size: 13.5px; color: var(--ink-2);
+}
+.flow .step {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  padding: 6px 12px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px;
+}
+.flow .arrow { color: var(--green-deep); font-size: 1.05rem; }
+
+/* ------------------------------------------------------------
+   Responsive law: 980px stack / 640px single column
+   ------------------------------------------------------------ */
+
+@media (max-width: 980px) {
+  .wrap { padding: 32px 24px 56px; }
+  .boardhead h1 { font-size: 38px; }
+  .lane, .lane.split-half { grid-template-columns: 1fr; }
+  .line-panel { border-right: none; border-bottom: 1px solid var(--line); }
+  .shift { text-align: left; }
+}
+
+@media (max-width: 640px) {
+  .wrap { padding: 24px 16px 48px; }
+  .boardhead { flex-direction: column; align-items: flex-start; gap: 10px; }
+  .boardhead h1 { font-size: 31px; }
+  .factory-bar { padding: 0 20px; }
+  .line-panel, .work-panel { padding: 20px; }
+  .toolbar { flex-wrap: wrap; }
+}
+
+/* ------------------------------------------------------------
+   Motion: one authored entrance, everything else 140ms states
+   ------------------------------------------------------------ */
+
+@keyframes lane-settle {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.lane { animation: lane-settle 420ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lane { animation: none; }
+  *, *::before, *::after { transition-duration: 0.01ms !important; }
+}

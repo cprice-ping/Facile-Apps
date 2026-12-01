@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Pod Log Viewer</title>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="/facile-apps.css" />
+    <link rel="shortcut icon" href="https://www.pingidentity.com/etc.clientlibs/settings/wcm/designs/pic6/assets/resources/images/favicon-new.png" />
+    <style>
+        /* Log-viewer-specific layout: toolbar, sidebar behavior */
+        .toolbar {
+            display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+            padding: 12px 0 14px;
+        }
+        .toolbar .toggle-group { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+        .podlist-scroll { flex: 1; overflow-y: auto; }
+        .podlist-scroll::-webkit-scrollbar { width: 10px; }
+        .podlist-scroll::-webkit-scrollbar-track { background: transparent; }
+        .podlist-scroll::-webkit-scrollbar-thumb { background: var(--line); border-radius: 5px; border: 2px solid var(--card); }
+        .containerbar {
+            display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+            margin-bottom: 12px;
+        }
+        .containerbar .field.inline { flex: 1; min-width: 200px; max-width: 320px; }
+        @media (max-width: 980px) {
+            .lane { grid-template-columns: 1fr; }
+            .line-panel { border-right: none; border-bottom: 1px solid var(--line); }
+            .podlist-scroll { max-height: 40vh; }
+            .log-pane { height: 60vh; }
+        }
+    </style>
+</head>
+
+<body>
+<header class="factory-bar">
+    <div class="brandmark">
+        <span class="badge-f">F</span>
+        <a href="/" class="wordmark">FACILE</a>
+    </div>
+    <div class="bar-release" id="namespaceChip">NAMESPACE — <b>…</b></div>
+</header>
+
+<main class="wrap">
+    <div class="boardhead">
+        <div>
+            <h1>Pod <em>Log Viewer</em></h1>
+            <p class="sub">Every station on this namespace's line, with its machine output. Select a pod, then a container.</p>
+        </div>
+        <div class="shift" id="shift">LINE 01 — LOGS<br><b>STATUS:</b> LOADING</div>
+    </div>
+
+    <div class="lane">
+        <!-- Left: the line — pods as stations with lamps -->
+        <section class="line-panel">
+            <div class="panel-label">
+                The Line
+                <span style="display:flex; gap:10px; align-items:center;">
+                    <span class="toggle"><input type="checkbox" id="autoRefresh" checked> 30S</span>
+                    <button class="tool-btn" id="refreshPods" title="Refresh pod list" style="padding:5px 9px;">
+                        <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.3M21 3v6h-6"/></svg>
+                    </button>
+                </span>
+            </div>
+            <div class="podlist-scroll" id="podList" role="listbox" aria-label="Pods">
+                <div class="line-report" style="margin-top:0; border-top:none; padding-top:0;">Reading the line…</div>
+            </div>
+            <div class="line-report">
+                <b>LEGEND</b>: <span style="color:var(--green-deep)">●</span> running ·
+                <span style="color:var(--amber)">●</span> waiting ·
+                <span style="color:var(--red)">●</span> faulting ·
+                <span style="color:var(--lamp-off)">●</span> done
+            </div>
+        </section>
+
+        <!-- Right: the work order — one station's machine output -->
+        <section class="work-panel">
+            <div class="panel-label">Machine Output <span class="stepchip" id="podChip">NO STATION SELECTED</span></div>
+
+            <div class="containerbar">
+                <div class="field inline">
+                    <label for="containerSelect">Container</label>
+                    <select id="containerSelect" class="field-select" disabled>
+                        <option>— select a pod —</option>
+                    </select>
+                </div>
+                <div class="field inline" style="max-width:170px;">
+                    <label for="tailSelect">Tail</label>
+                    <select id="tailSelect" class="field-select">
+                        <option value="100">100 lines</option>
+                        <option value="500" selected>500 lines</option>
+                        <option value="2000">2000 lines</option>
+                        <option value="0">all lines</option>
+                    </select>
+                </div>
+                <div class="toggle-group" style="margin-top:18px;">
+                    <label class="toggle"><input type="checkbox" id="followSwitch" checked> FOLLOW</label>
+                    <label class="toggle"><input type="checkbox" id="previousSwitch"> PREVIOUS</label>
+                </div>
+            </div>
+
+            <div class="toolbar" style="padding-top:0;">
+                <button class="tool-btn" id="pauseBtn" disabled>PAUSE</button>
+                <button class="tool-btn" id="clearBtn">CLEAR</button>
+                <button class="tool-btn" id="downloadBtn" disabled>DOWNLOAD</button>
+                <span class="stream-status" id="statusText">SELECT A STATION</span>
+            </div>
+
+            <div class="log-pane" id="logPane" aria-live="polite" aria-label="Container log output"></div>
+        </section>
+    </div>
+</main>
+
+<script>
+(() => {
+    "use strict";
+
+    const podList = document.getElementById("podList");
+    const containerSelect = document.getElementById("containerSelect");
+    const tailSelect = document.getElementById("tailSelect");
+    const followSwitch = document.getElementById("followSwitch");
+    const previousSwitch = document.getElementById("previousSwitch");
+    const autoRefreshSwitch = document.getElementById("autoRefresh");
+    const pauseBtn = document.getElementById("pauseBtn");
+    const clearBtn = document.getElementById("clearBtn");
+    const downloadBtn = document.getElementById("downloadBtn");
+    const statusText = document.getElementById("statusText");
+    const logPane = document.getElementById("logPane");
+    const namespaceChip = document.getElementById("namespaceChip");
+    const podChip = document.getElementById("podChip");
+    const shift = document.getElementById("shift");
+
+    let pods = [];
+    let selectedPod = null;
+    let selectedContainer = null;
+    let eventSource = null;
+    let paused = false;
+    let pendingChunks = [];
+    let lineCount = 0;
+    let autoRefreshTimer = null;
+    let releaseName = "";
+    const MAX_LINES = 5000;
+
+    const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    // Display helper: every pod in the namespace is prefixed with the release
+    // name — trim it for display. Full names drive all API calls and tooltips.
+    const shortName = (name) =>
+        releaseName && name.startsWith(releaseName + "-")
+            ? name.slice(releaseName.length + 1)
+            : name;
+
+    // Release name arrives async; re-render the list once we have it
+    fetch("/getRuntimeDetails")
+        .then((r) => r.json())
+        .then((d) => {
+            releaseName = d.releaseName || "";
+            namespaceChip.innerHTML = "NAMESPACE — <b></b>";
+            namespaceChip.querySelector("b").textContent = releaseName || "unknown";
+            if (pods.length) renderPodList();
+        })
+        .catch(() => {
+            namespaceChip.innerHTML = "NAMESPACE — <b>unknown</b>";
+        });
+
+    // ── Pod list: the line ───────────────────────────────────────────────
+    async function loadPods() {
+        try {
+            const res = await fetch("/logs/api/pods");
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+            pods = data.pods || [];
+            if (data.namespace && !releaseName) {
+                namespaceChip.innerHTML = "NAMESPACE — <b></b>";
+                namespaceChip.querySelector("b").textContent = data.namespace;
+            }
+            shift.innerHTML = pods.length
+                ? "LINE 01 — LOGS<br><b>STATUS:</b> LIVE"
+                : "LINE 01 — LOGS<br><b>STATUS:</b> NO STATIONS";
+            renderPodList();
+        } catch (e) {
+            podList.innerHTML = '<div class="error-strip" style="margin:8px 0;">' + esc(e.message) + "</div>";
+            shift.innerHTML = "LINE 01 — LOGS<br><b>STATUS:</b> FAULT";
+        }
+    }
+
+    function lampFor(pod) {
+        // The locked contract: running=on (crimson), waiting=warn (amber),
+        // CrashLoopBackOff=fault (vermilion), terminated=off (pending gray).
+        if (pod.containers.some((c) => c.state === "waiting" && /crashloop|error/i.test(c.reason))) return "fault";
+        if (pod.phase === "Running" && pod.containers.some((c) => c.state === "running")) return ""; // on
+        if (pod.phase === "Running") return "warn"; // exists but nothing running yet
+        if (pod.phase === "Succeeded" || pod.phase === "Failed") return "pending"; // done / off
+        return "warn"; // Pending and unknown phases: attention, not fault
+    }
+
+    function stateTextFor(pod, lampClass) {
+        if (lampClass === "fault") return "FAULT";
+        if (lampClass === "") return "RUNNING";
+        if (pod.phase === "Succeeded") return "COMPLETE";
+        if (pod.phase === "Failed") return "FAILED";
+        return "WAITING";
+    }
+
+    function renderPodList() {
+        if (!pods.length) {
+            podList.innerHTML = '<div class="line-report" style="margin-top:0; border-top:none; padding-top:0;">No stations on this line.</div>';
+            return;
+        }
+        podList.innerHTML = "";
+        for (const pod of pods) {
+            const item = document.createElement("button");
+            item.className = "stationrow" + (pod.name === selectedPod ? " active" : "");
+            item.setAttribute("role", "option");
+            item.setAttribute("aria-selected", pod.name === selectedPod ? "true" : "false");
+            item.title = pod.name;
+
+            const lampClass = lampFor(pod);
+            const lamp = `<span class="andonlamp ${lampClass}"></span>`;
+            const stateText = stateTextFor(pod, lampClass);
+            item.innerHTML =
+                lamp +
+                `<span style="min-width:0;">` +
+                `<span class="sname" style="display:block;">${esc(shortName(pod.name))}</span>` +
+                `<span class="smeta">${esc(stateText)} · ${pod.restarts} RESTARTS · ${pod.containers.length} CTR</span>` +
+                `</span>`;
+            item.addEventListener("click", () => {
+                selectedPod = pod.name;
+                selectedContainer = null;
+                renderPodList();
+                populateContainers(pod);
+            });
+            podList.appendChild(item);
+        }
+    }
+
+    function populateContainers(pod) {
+        containerSelect.innerHTML = "";
+        const usable = pod.containers.filter((c) => !c.init || c.state !== "terminated");
+        const choices = usable.length ? usable : pod.containers;
+        for (const c of choices) {
+            const opt = document.createElement("option");
+            opt.value = c.name;
+            const label = c.init ? `${c.name} (init)` : c.name;
+            opt.textContent = `${label} — ${c.state}${c.reason ? ` (${c.reason})` : ""}`;
+            containerSelect.appendChild(opt);
+        }
+        containerSelect.disabled = false;
+        podChip.textContent = shortName(pod.name).toUpperCase();
+        const preferred = pod.containers.find((c) => c.state === "running") || choices[0];
+        if (preferred) {
+            containerSelect.value = preferred.name;
+            selectedContainer = preferred.name;
+            startStream();
+        }
+    }
+
+    containerSelect.addEventListener("change", () => {
+        selectedContainer = containerSelect.value;
+        startStream();
+    });
+
+    // ── Log streaming (SSE, follow mode) / one-shot fetch ────────────────
+    function stopStream() {
+        if (eventSource) {
+            eventSource.close();
+            eventSource = null;
+        }
+    }
+
+    function startStream() {
+        stopStream();
+        logPane.innerHTML = '<div class="line-report" style="margin-top:0;border-top:none;padding-top:0;">' +
+            (selectedPod ? "Reading " + esc(selectedContainer || "") + " on " + esc(shortName(selectedPod)) + "…" : "Select a station from the line.") +
+            '</div>';
+        lineCount = 0;
+        paused = false;
+        pauseBtn.textContent = "PAUSE";
+        pauseBtn.disabled = false;
+        downloadBtn.disabled = false;
+        pendingChunks = [];
+        setStatus("CONNECTING…", "");
+
+        const params = new URLSearchParams({
+            pod: selectedPod,
+            container: selectedContainer,
+            tailLines: tailSelect.value,
+            previous: previousSwitch.checked ? "true" : "false",
+        });
+        const url = followSwitch.checked ? "/logs/api/stream?" + params : "/logs/api/logs?" + params;
+
+        const append = (text) => {
+            if (paused) { pendingChunks.push(text); return; }
+            appendText(text);
+        };
+
+        if (followSwitch.checked) {
+            eventSource = new EventSource(url);
+            eventSource.addEventListener("log", (ev) => {
+                const { text } = JSON.parse(ev.data);
+                append(text);
+                setStatus("STREAMING", "is-ok");
+            });
+            eventSource.addEventListener("error", (ev) => {
+                let msg = "stream error";
+                try { msg = JSON.parse(ev.data).message; } catch (_) {}
+                setStatus("FAULT — " + msg.toUpperCase(), "is-fault");
+                stopStream();
+            });
+            eventSource.addEventListener("done", () => {
+                setStatus("STREAM ENDED — CONTAINER TERMINATED", "");
+                stopStream();
+            });
+            eventSource.onerror = () => {
+                if (eventSource && eventSource.readyState === EventSource.CLOSED) {
+                    setStatus("CONNECTION LOST — RESELECT THE STATION", "is-fault");
+                }
+                stopStream();
+            };
+        } else {
+            fetch(url)
+                .then(async (res) => {
+                    if (!res.ok) {
+                        const data = await res.json().catch(() => ({}));
+                        throw new Error(data.error || `HTTP ${res.status}`);
+                    }
+                    return res.text();
+                })
+                .then((text) => { append(text); setStatus("SNAPSHOT FETCHED", "is-ok"); })
+                .catch((e) => setStatus("⚠ " + e.message.toUpperCase(), "is-fault"));
+        }
+    }
+
+    // ── Rendering ────────────────────────────────────────────────────────
+    // Chunks arrive mid-line, so buffer until we see a newline.
+    let partialLine = "";
+    function appendText(text) {
+        // First real line clears the empty-state report
+        const empty = logPane.querySelector(".line-report");
+        if (empty) empty.remove();
+        partialLine += text;
+        const lines = partialLine.split("\n");
+        partialLine = lines.pop(); // keep the incomplete tail in the buffer
+        const atBottom = logPane.scrollHeight - logPane.scrollTop - logPane.clientHeight < 40;
+        for (const line of lines) {
+            if (lineCount >= MAX_LINES) {
+                if (logPane.firstChild) logPane.removeChild(logPane.firstChild);
+            }
+            const div = document.createElement("div");
+            div.className = "log-line";
+            const m = line.match(/^(\d{4}-\d{2}-\d{2}T[\d:.]+Z?)\s(.*)$/s);
+            if (m) {
+                const ts = document.createElement("span");
+                ts.className = "ts";
+                ts.textContent = m[1] + "  ";
+                div.appendChild(ts);
+                div.appendChild(document.createTextNode(m[2]));
+            } else {
+                div.textContent = line;
+            }
+            logPane.appendChild(div);
+            lineCount++;
+        }
+        if (atBottom) logPane.scrollTop = logPane.scrollHeight;
+    }
+
+    function setStatus(text, cls) {
+        statusText.textContent = text;
+        statusText.className = "stream-status " + cls;
+    }
+
+    // ── Controls ─────────────────────────────────────────────────────────
+    pauseBtn.addEventListener("click", () => {
+        paused = !paused;
+        pauseBtn.textContent = paused ? "RESUME" : "PAUSE";
+        if (!paused && pendingChunks.length) {
+            const chunk = pendingChunks.join("");
+            pendingChunks = [];
+            appendText(chunk);
+        }
+    });
+
+    clearBtn.addEventListener("click", () => {
+        logPane.innerHTML = '<div class="line-report" style="margin-top:0;border-top:none;padding-top:0;">' +
+            (selectedPod ? "Reading " + esc(selectedContainer || "") + " on " + esc(shortName(selectedPod)) + "…" : "Select a station from the line.") +
+            '</div>';
+        lineCount = 0;
+    });
+
+    downloadBtn.addEventListener("click", () => {
+        const blob = new Blob([logPane.innerText], { type: "text/plain" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = `${selectedPod}_${selectedContainer}.log`;
+        a.click();
+        URL.revokeObjectURL(a.href);
+    });
+
+    followSwitch.addEventListener("change", () => { if (selectedPod) startStream(); });
+    previousSwitch.addEventListener("change", () => { if (selectedPod) startStream(); });
+    tailSelect.addEventListener("change", () => { if (selectedPod) startStream(); });
+
+    document.getElementById("refreshPods").addEventListener("click", loadPods);
+
+    autoRefreshSwitch.addEventListener("change", () => {
+        if (autoRefreshSwitch.checked) {
+            autoRefreshTimer = setInterval(loadPods, 30000);
+        } else {
+            clearInterval(autoRefreshTimer);
+        }
+    });
+    autoRefreshTimer = setInterval(loadPods, 30000);
+
+    // Stop the SSE connection when the tab is hidden or closed
+    document.addEventListener("visibilitychange", () => {
+        if (document.hidden) stopStream();
+        else if (selectedPod && selectedContainer && followSwitch.checked && !eventSource) startStream();
+    });
+
+    window.addEventListener("beforeunload", stopStream);
+
+    loadPods();
+})();
+</script>
+</body>
+</html>

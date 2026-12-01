@@ -1,35 +1,93 @@
 <!DOCTYPE html>
+<html lang="en">
 <head>
-    <title>Facile Applications</title> 
-    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
-    <meta name="viewport", content="width=device-width, initial-scale=1, shrink-to-fit=no" />
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/css/bootstrap.min.css" rel="stylesheet" crossorigin="anonymous" />
+    <title>Facile Applications</title>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="/facile-apps.css" />
     <link rel="shortcut icon" href="https://www.pingidentity.com/etc.clientlibs/settings/wcm/designs/pic6/assets/resources/images/favicon-new.png" />
 </head>
 
 <body>
-    <div class="container-fluid"></div>
-        <div class="row p-3">
-            <div class="col">
-                <div class="card shadow">
-                    <h5 class="card-header">Facile Applications<span id="releaseName"></span></h5> 
-                    <div class="card-body">
-                        <p class="card-text">
-                            This service provides a number of applications used to interact with this Facile instance.
-                        </p> 
-                    </div>
-                </div>
-            </div>
+    <header class="factory-bar">
+        <div class="brandmark">
+            <span class="badge-f">F</span>
+            <a href="/" class="wordmark">FACILE</a>
         </div>
-    </div>
+        <div class="bar-release" id="releaseChip">RELEASE — <b>…</b></div>
+    </header>
+
+    <main class="wrap">
+        <div class="boardhead">
+            <div>
+                <h1>Facile <em>Apps</em></h1>
+                <p class="sub">Demonstrations and tooling for this Facile instance. Every app below talks to the Ping stack deployed in this namespace.</p>
+            </div>
+            <div class="shift" id="shift">LINE 01 — APPS<br><b>STATUS:</b> LOADING</div>
+        </div>
+
+        <div class="lane">
+            <section class="line-panel">
+                <div class="panel-label">The Line <span class="ok" id="lineOk">●</span></div>
+                <nav aria-label="Facile apps">
+                    <a class="launch" href="/logs">
+                        <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+                        <span>
+                            <span class="lname">Pod Log Viewer</span><br>
+                            <span class="ldesc">Read this namespace's containers — live, previous, or snapshot.</span>
+                        </span>
+                        <svg class="larrow" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+                    </a>
+                    <a class="launch" href="/token-exchange">
+                        <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="12" r="5.5"/><circle cx="16" cy="12" r="5.5"/></svg>
+                        <span>
+                            <span class="lname">Token Exchange Demo</span><br>
+                            <span class="ldesc">RFC 8693 on-behalf-of flows with a delegation chain in the <code>act</code> claim.</span>
+                        </span>
+                        <svg class="larrow" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+                    </a>
+                    <a class="launch" href="/cimd-demo">
+                        <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
+                        <span>
+                            <span class="lname">CIMD Demo</span><br>
+                            <span class="ldesc">Client ID Metadata Document — dynamic OAuth client, no pre-registration.</span>
+                        </span>
+                        <svg class="larrow" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+                    </a>
+                </nav>
+                <div class="line-report">
+                    <b>WIRING</b>: nginx ingress → facile-apps :3000<br>
+                    <b>STACK</b>: PingFederate · PingOne · DaVinci
+                </div>
+            </section>
+
+            <section class="work-panel">
+                <div class="panel-label">Runtime <span class="stepchip">LIVE</span></div>
+                <div id="runtime">
+                    <div class="line-report" style="margin-top:0; border-top:none; padding-top:0;">Fetching runtime details…</div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <script>
+        fetch("/getRuntimeDetails")
+            .then(r => r.json())
+            .then(data => {
+                const name = data.releaseName || "unknown";
+                document.getElementById("releaseChip").innerHTML = "RELEASE — <b></b>";
+                document.querySelector("#releaseChip b").textContent = name;
+                document.getElementById("shift").innerHTML = "LINE 01 — APPS<br><b>STATUS:</b> READY";
+                document.getElementById("runtime").innerHTML =
+                    '<div class="line-report" style="margin-top:0; border-top:none; padding-top:0;">' +
+                    '<b>RELEASE</b>: ' + name.replace(/</g, "&lt;") + '<br>' +
+                    '<b>NAMESPACE</b>: ' + name.replace(/</g, "&lt;") + '<br>' +
+                    '<b>APPS</b> — 3 routes on :3000</div>';
+                document.getElementById("lineOk").textContent = "● line ready";
+            })
+            .catch(() => {
+                document.getElementById("shift").innerHTML = "LINE 01 — APPS<br><b>STATUS:</b> NO SIGNAL";
+            });
+    </script>
 </body>
-
-<script>
-    fetch("/getRuntimeDetails")
-    .then(res => res.json())
-    .then(data => {
-        document.getElementById("releaseName").innerText = " - "+data.releaseName
-    })
-</script>
-
 </html>

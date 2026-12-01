@@ -1,0 +1,5 @@
+.env
+.gitattributes
+node_modules/*
+README.md
+Dockerfile

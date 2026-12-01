@@ -1,0 +1,13 @@
+# Auto detect text files and perform LF normalization
+* text=auto
+
+node_modules/
+
+# Local-only dotfiles (env, design-tool state, backups, OS junk) — blanket ignore
+.*
+
+# Repo-hygiene dotfiles must be tracked; everything else dot-prefixed stays local
+!.gitignore
+!.gitattributes
+!*/.dockerignore
+!.github/
